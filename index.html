@@ -1,0 +1,1505 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Finanzas Personales</title>
+
+  <!-- Bootstrap -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <!-- Bootstrap Icons -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+
+  <style>
+    :root{
+      /* 🎨 Tema (puedes cambiar estos 3 colores y listo) */
+      --bs-primary: #4f46e5;
+      --bs-primary-rgb: 79, 70, 229;
+
+      --bs-success: #22c55e;
+      --bs-success-rgb: 34, 197, 94;
+
+      --bs-danger: #ef4444;
+      --bs-danger-rgb: 239, 68, 68;
+
+      --bs-body-bg: #f6f7fb;
+      --bs-body-color: #0f172a;
+      --bs-secondary-color: #64748b;
+
+      --radius: 16px;
+    }
+
+    body { background: var(--bs-body-bg); }
+
+    .app-card {
+      border: 0;
+      border-radius: var(--radius);
+      box-shadow: 0 8px 24px rgba(15, 23, 42, .06);
+      position: relative;
+      overflow: hidden;
+      background: #fff;
+    }
+    .app-card::before{
+      content:"";
+      position:absolute;
+      left:0; top:0; right:0;
+      height:4px;
+      background: rgba(var(--bs-primary-rgb), .9);
+    }
+
+    .kpi-value { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.02em; }
+    .chip { border-radius: 999px; padding: .35rem .65rem; font-size: .82rem; }
+    .table thead th { color: #64748b; font-weight: 600; }
+    .money { font-variant-numeric: tabular-nums; }
+    .soft { color: #64748b; }
+    .btn-round { border-radius: 999px; }
+    .sticky-actions { position: sticky; top: .75rem; z-index: 10; }
+    .empty { border: 1px dashed #cbd5e1; border-radius: var(--radius); padding: 1.25rem; background: #fff; }
+    .auth-wrap { min-height: calc(100vh - 3rem); display:flex; align-items:center; }
+    .brand-badge { width: 44px; height: 44px; display:grid; place-items:center; border-radius: 14px; }
+    .tx-card { border-radius: 14px; }
+
+    /* Charts */
+    .chart-box {
+      position: relative;
+      height: 280px;
+      border-radius: 14px;
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      padding: 12px;
+    }
+    .chart-empty {
+      height: 280px;
+      display: grid;
+      place-items: center;
+      border-radius: 14px;
+      background: #fff;
+      border: 1px dashed #cbd5e1;
+      padding: 12px;
+      text-align: center;
+    }
+
+    @media (max-width: 576px) {
+      .kpi-value { font-size: 1.4rem; }
+      .chart-box, .chart-empty { height: 240px; }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container py-4">
+
+    <!-- =========================
+         AUTH SHELL
+    ========================== -->
+    <section id="authShell" class="auth-wrap">
+      <div class="row w-100 justify-content-center">
+        <div class="col-lg-7 col-xl-6">
+          <div class="card app-card">
+            <div class="card-body p-4">
+              <div class="d-flex align-items-center gap-3 mb-3">
+                <div class="brand-badge bg-primary text-white">
+                  <i class="bi bi-wallet2 fs-4"></i>
+                </div>
+                <div>
+                  <h1 class="h4 m-0">Finanzas Personales</h1>
+                  <div class="soft small"> datos se guardan en este dispositivo (LocalStorage)</div>
+                </div>
+              </div>
+
+              <ul class="nav nav-tabs" role="tablist">
+                <li class="nav-item">
+                  <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#loginTab" type="button">
+                    Login
+                  </button>
+                </li>
+                <li class="nav-item">
+                  <button class="nav-link" data-bs-toggle="tab" data-bs-target="#registerTab" type="button">
+                    Registro
+                  </button>
+                </li>
+              </ul>
+
+              <div class="tab-content pt-3">
+                <!-- LOGIN -->
+                <div class="tab-pane fade show active" id="loginTab">
+                  <form id="loginForm" class="row g-2">
+                    <div class="col-12">
+                      <label class="form-label">Email</label>
+                      <input id="loginEmail" type="email" class="form-control" autocomplete="email" required>
+                    </div>
+                    <div class="col-12">
+                      <label class="form-label">Contraseña</label>
+                      <input id="loginPass" type="password" class="form-control" autocomplete="current-password" required>
+                    </div>
+                    <div class="col-12">
+                      <div id="loginMsg" class="text-danger small mb-2"></div>
+                      <div class="d-flex gap-2 align-items-center flex-wrap">
+                        <button class="btn btn-primary btn-round px-4" type="submit">
+                          <i class="bi bi-box-arrow-in-right me-1"></i> Ingresar
+                        </button>
+                        <button type="button" class="btn btn-link text-decoration-none" data-bs-toggle="modal" data-bs-target="#resetPasswordModal">
+                          <i class="bi bi-key me-1"></i> ¿Olvidaste tu contraseña?
+                        </button>
+                      </div>
+                    </div>
+                  </form>
+                </div>
+
+                <!-- REGISTER -->
+                <div class="tab-pane fade" id="registerTab">
+                  <form id="registerForm" class="row g-2">
+                    <div class="col-12">
+                      <label class="form-label">Nombre</label>
+                      <input id="regName" type="text" class="form-control" autocomplete="name" required>
+                    </div>
+                    <div class="col-12">
+                      <label class="form-label">Email</label>
+                      <input id="regEmail" type="email" class="form-control" autocomplete="email" required>
+                    </div>
+                    <div class="col-12">
+                      <label class="form-label">Contraseña</label>
+                      <input id="regPass" type="password" class="form-control" minlength="4" autocomplete="new-password" required>
+                      <div class="soft small mt-1">Mínimo 4 caracteres (demo).</div>
+                    </div>
+
+                    <div class="col-12 d-flex gap-2 align-items-center mt-2">
+                      <button class="btn btn-success btn-round px-4" type="submit">
+                        <i class="bi bi-person-plus me-1"></i> Crear cuenta
+                      </button>
+                      <span id="regMsg" class="text-danger small"></span>
+                    </div>
+                  </form>
+                </div>
+              </div>
+
+              <hr class="my-3">
+              <div class="small soft">
+                * App En producción.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================
+         APP SHELL
+    ========================== -->
+    <section id="appShell" class="d-none">
+
+      <!-- Topbar -->
+      <div class="d-flex flex-wrap gap-2 align-items-center justify-content-between mb-3">
+        <div>
+          <div class="d-flex align-items-center gap-2">
+            <span class="badge text-bg-primary rounded-pill">PF</span>
+            <h1 class="h4 m-0">Finanzas Personales</h1>
+          </div>
+          <div class="small soft">
+            <span id="userLabel"></span>
+          </div>
+        </div>
+
+        <div class="d-flex gap-2 sticky-actions">
+          <button class="btn btn-outline-secondary btn-round" data-bs-toggle="modal" data-bs-target="#categoriesModal">
+            <i class="bi bi-tags me-1"></i> Categorías
+          </button>
+          <button class="btn btn-outline-secondary btn-round" data-bs-toggle="modal" data-bs-target="#settingsModal">
+            <i class="bi bi-gear me-1"></i> Ajustes
+          </button>
+          <button class="btn btn-primary btn-round" data-bs-toggle="modal" data-bs-target="#txModal">
+            <i class="bi bi-plus-lg me-1"></i> Nuevo
+          </button>
+          <button id="btnLogout" class="btn btn-outline-danger btn-round">
+            <i class="bi bi-box-arrow-right me-1"></i> Salir
+          </button>
+        </div>
+      </div>
+
+      <!-- Tabs -->
+      <ul class="nav nav-pills mb-3">
+        <li class="nav-item">
+          <button class="nav-link active" data-bs-toggle="pill" data-bs-target="#tabDashboard" type="button">
+            <i class="bi bi-speedometer2 me-1"></i> Dashboard
+          </button>
+        </li>
+        <li class="nav-item">
+          <button class="nav-link" data-bs-toggle="pill" data-bs-target="#tabMovements" type="button">
+            <i class="bi bi-list-check me-1"></i> Movimientos
+          </button>
+        </li>
+      </ul>
+
+      <div class="tab-content">
+
+        <!-- DASHBOARD -->
+        <section class="tab-pane fade show active" id="tabDashboard">
+          <!-- KPI -->
+          <div class="row g-3 mb-3">
+            <div class="col-md-4">
+              <div class="card app-card">
+                <div class="card-body">
+                  <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                      <div class="soft small">Ingresos (período)</div>
+                      <div id="kpiIncome" class="kpi-value money">$0</div>
+                    </div>
+                    <span class="badge text-bg-success chip"><i class="bi bi-arrow-up-right"></i> In</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="col-md-4">
+              <div class="card app-card">
+                <div class="card-body">
+                  <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                      <div class="soft small">Gastos (período)</div>
+                      <div id="kpiExpense" class="kpi-value money">$0</div>
+                    </div>
+                    <span class="badge text-bg-danger chip"><i class="bi bi-arrow-down-right"></i> Out</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="col-md-4">
+              <div class="card app-card">
+                <div class="card-body">
+                  <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                      <div class="soft small">Balance (período)</div>
+                      <div id="kpiBalance" class="kpi-value money">$0</div>
+                    </div>
+                    <span class="badge text-bg-primary chip"><i class="bi bi-wallet2"></i> Net</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Charts + Last tx -->
+          <div class="row g-3">
+            <div class="col-lg-7">
+              <div class="card app-card">
+                <div class="card-body">
+                  <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h2 class="h6 m-0">Gastos por categoría</h2>
+                    <span class="soft small">Según filtros actuales</span>
+                  </div>
+
+                  <div id="expenseChartEmpty" class="chart-empty soft d-none">
+                    No hay gastos en el período seleccionado.
+                  </div>
+                  <div id="expenseChartBox" class="chart-box">
+                    <canvas id="expenseChart"></canvas>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-lg-5">
+              <div class="card app-card mb-3">
+                <div class="card-body">
+                  <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h2 class="h6 m-0" id="netTitle">Balance</h2>
+                    <span class="soft small" id="netSubtitle">Ingreso - gasto</span>
+                  </div>
+
+                  <div id="netChartEmpty" class="chart-empty soft d-none">
+                    No hay datos para graficar en el período seleccionado.
+                  </div>
+                  <div id="netChartBox" class="chart-box">
+                    <canvas id="netChart"></canvas>
+                  </div>
+                </div>
+              </div>
+
+              <div class="card app-card">
+                <div class="card-body">
+                  <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h2 class="h6 m-0">Últimos movimientos</h2>
+                    <button class="btn btn-sm btn-outline-primary" data-bs-toggle="pill" data-bs-target="#tabMovements" type="button">
+                      Ver todo
+                    </button>
+                  </div>
+
+                  <div id="lastTxList" class="vstack gap-2">
+                    <div class="empty soft">Aún no tienes movimientos. Crea el primero con <b>Nuevo</b>.</div>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </section>
+
+        <!-- MOVIMIENTOS -->
+        <section class="tab-pane fade" id="tabMovements">
+
+          <!-- Filters -->
+          <div class="card app-card mb-3">
+            <div class="card-body">
+              <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-2">
+                <div class="d-flex flex-wrap gap-2 align-items-center">
+                  <h2 class="h6 m-0 me-2">Filtros</h2>
+
+                  <!-- Quick filters -->
+                  <button type="button" id="btnThisMonth" class="btn btn-sm btn-outline-secondary btn-round">
+                    <i class="bi bi-calendar3 me-1"></i> Mes actual
+                  </button>
+                  <button type="button" id="btnLast30" class="btn btn-sm btn-outline-secondary btn-round">
+                    <i class="bi bi-clock-history me-1"></i> Últimos 30 días
+                  </button>
+                </div>
+
+                <button id="btnClearFilters" class="btn btn-sm btn-outline-secondary btn-round">
+                  <i class="bi bi-x-circle me-1"></i> Limpiar
+                </button>
+              </div>
+
+              <form id="filterForm" class="row g-2 align-items-end">
+                <div class="col-md-3">
+                  <label class="form-label">Desde</label>
+                  <input id="fFrom" type="date" class="form-control">
+                </div>
+                <div class="col-md-3">
+                  <label class="form-label">Hasta</label>
+                  <input id="fTo" type="date" class="form-control">
+                </div>
+                <div class="col-md-3">
+                  <label class="form-label">Categoría</label>
+                  <select id="fCategory" class="form-select">
+                    <option value="">Todas</option>
+                  </select>
+                </div>
+                <div class="col-md-2">
+                  <label class="form-label">Tipo</label>
+                  <select id="fType" class="form-select">
+                    <option value="">Todos</option>
+                    <option value="income">Ingreso</option>
+                    <option value="expense">Gasto</option>
+                  </select>
+                </div>
+                <div class="col-md-1">
+                  <button class="btn btn-primary w-100" type="submit">OK</button>
+                </div>
+              </form>
+            </div>
+          </div>
+
+          <!-- List -->
+          <div class="card app-card">
+            <div class="card-body">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <h2 class="h6 m-0">Movimientos</h2>
+                <div class="small soft"></div>
+              </div>
+
+              <!-- Desktop table -->
+              <div class="d-none d-md-block">
+                <div class="table-responsive">
+                  <table class="table table-sm align-middle">
+                    <thead>
+                      <tr>
+                        <th style="min-width:110px;">Fecha</th>
+                        <th style="min-width:110px;">Tipo</th>
+                        <th style="min-width:160px;">Categoría</th>
+                        <th>Nota</th>
+                        <th class="text-end" style="min-width:140px;">Monto</th>
+                        <th class="text-end" style="min-width:160px;">Acciones</th>
+                      </tr>
+                    </thead>
+                    <tbody id="txTable"></tbody>
+                  </table>
+                </div>
+              </div>
+
+              <!-- Mobile cards -->
+              <div id="txCards" class="d-md-none vstack gap-2"></div>
+
+              <div id="txEmpty" class="empty soft d-none mt-2">
+                No hay movimientos con estos filtros. Prueba <b>Limpiar</b>.
+              </div>
+            </div>
+          </div>
+
+        </section>
+      </div>
+
+    </section>
+  </div>
+
+  <!-- Modal: Resetear Contraseña -->
+  <div class="modal fade" id="resetPasswordModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content" style="border-radius: var(--radius); border:0;">
+        <div class="modal-header">
+          <h5 class="modal-title"><i class="bi bi-key me-2"></i>Recuperar contraseña</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+
+        <form id="resetPasswordForm">
+          <div class="modal-body">
+            <div class="alert alert-info small mb-3">
+              <i class="bi bi-info-circle me-1"></i>
+              Ingresa tu email y podrás establecer una nueva contraseña.
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label">Email registrado</label>
+              <input id="resetEmail" type="email" class="form-control" autocomplete="email" required>
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label">Nueva contraseña</label>
+              <input id="resetNewPass" type="password" class="form-control" minlength="4" autocomplete="new-password" required>
+              <div class="soft small mt-1">Mínimo 4 caracteres.</div>
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label">Confirmar nueva contraseña</label>
+              <input id="resetConfirmPass" type="password" class="form-control" minlength="4" autocomplete="new-password" required>
+            </div>
+
+            <div id="resetMsg" class="text-danger small"></div>
+            <div id="resetSuccess" class="text-success small"></div>
+          </div>
+
+          <div class="modal-footer">
+            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+            <button type="submit" class="btn btn-primary">
+              <i class="bi bi-check2 me-1"></i> Cambiar contraseña
+            </button>
+          </div>
+        </form>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Nuevo / Editar Movimiento -->
+  <div class="modal fade" id="txModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+      <div class="modal-content" style="border-radius: var(--radius); border:0;">
+        <div class="modal-header">
+          <h5 class="modal-title"><i class="bi bi-plus-circle me-2"></i>Movimiento</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+
+        <form id="txForm">
+          <div class="modal-body">
+            <input id="txId" type="hidden">
+
+            <div class="row g-2">
+              <div class="col-md-3">
+                <label class="form-label">Tipo</label>
+                <select id="txType" class="form-select" required>
+                  <option value="income">Ingreso</option>
+                  <option value="expense">Gasto</option>
+                </select>
+              </div>
+
+              <div class="col-md-3">
+                <label class="form-label">Monto</label>
+                <input id="txAmount" type="number" class="form-control" min="0" step="0.01" placeholder="0" required>
+              </div>
+
+              <div class="col-md-4">
+                <label class="form-label d-flex justify-content-between">
+                  <span>Categoría</span>
+                  <button class="btn btn-sm btn-link p-0" type="button" data-bs-toggle="modal" data-bs-target="#categoriesModal">
+                    + Crear/gestionar
+                  </button>
+                </label>
+                <select id="txCategory" class="form-select" required></select>
+              </div>
+
+              <div class="col-md-2">
+                <label class="form-label">Fecha</label>
+                <input id="txDate" type="date" class="form-control" required>
+              </div>
+
+              <div class="col-12">
+                <label class="form-label">Nota (opcional)</label>
+                <input id="txNote" type="text" class="form-control" placeholder="Ej: almuerzo, nómina, Uber...">
+              </div>
+
+              <div class="col-12">
+                <div id="txMsg" class="small text-danger"></div>
+              </div>
+            </div>
+
+          </div>
+
+          <div class="modal-footer">
+            <button id="btnTxReset" type="button" class="btn btn-outline-secondary">
+              <i class="bi bi-arrow-counterclockwise me-1"></i> Nuevo
+            </button>
+            <button type="submit" class="btn btn-primary">
+              <i class="bi bi-check2 me-1"></i> Guardar
+            </button>
+          </div>
+        </form>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Categorías -->
+  <div class="modal fade" id="categoriesModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content" style="border-radius: var(--radius); border:0;">
+        <div class="modal-header">
+          <h5 class="modal-title"><i class="bi bi-tags me-2"></i>Categorías</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+
+        <div class="modal-body">
+          <form id="catForm" class="row g-2 mb-3">
+            <div class="col-8">
+              <input id="catName" class="form-control" placeholder="Nueva categoría (ej: Mercado)" required>
+            </div>
+            <div class="col-4">
+              <button class="btn btn-outline-primary w-100" type="submit">Agregar</button>
+            </div>
+          </form>
+
+          <div id="catList" class="d-flex flex-wrap gap-2"></div>
+
+          <div class="small soft mt-3">
+            Al eliminar una categoría, los movimientos asociados quedan como <b>Sin categoría</b>.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Ajustes -->
+  <div class="modal fade" id="settingsModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content" style="border-radius: var(--radius); border:0;">
+        <div class="modal-header">
+          <h5 class="modal-title"><i class="bi bi-gear me-2"></i>Ajustes</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+
+        <div class="modal-body">
+          <div class="vstack gap-2">
+            <button class="btn btn-outline-danger text-start" id="btnResetUser">
+              <i class="bi bi-trash3 me-2"></i> Borrar datos del usuario (movimientos + categorías)
+            </button>
+
+            <hr class="my-2">
+
+            <div class="small soft">
+              Esta acción eliminará todas tus categorías y movimientos. La cuenta seguirá activa.
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirm modal (delete) -->
+  <div class="modal fade" id="confirmModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content" style="border-radius: var(--radius); border:0;">
+        <div class="modal-header">
+          <h5 class="modal-title" id="confirmTitle"><i class="bi bi-exclamation-triangle me-2"></i>Confirmar</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body" id="confirmBody">¿Seguro?</div>
+        <div class="modal-footer">
+          <button class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+          <button id="confirmBtn" class="btn btn-danger">Eliminar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="position-fixed bottom-0 end-0 p-3" style="z-index: 9999;">
+    <div id="appToast" class="toast align-items-center text-bg-dark border-0" role="alert">
+      <div class="d-flex">
+        <div class="toast-body" id="toastMsg">Listo</div>
+        <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bootstrap JS -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+  <!-- Chart.js (CDN) -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <script>
+    /* =========================
+       Storage + Utils
+    ========================== */
+    const KEYS = {
+      schema: "pf_schema_version",
+      users: "pf_users",
+      session: "pf_session",
+      cats: (uid) => `pf_categories:${uid}`,
+      txs:  (uid) => `pf_transactions:${uid}`,
+    };
+    const SCHEMA_VERSION = 1;
+
+    const $ = (q) => document.querySelector(q);
+    const toast = new bootstrap.Toast($("#appToast"), { delay: 2200 });
+    const showToast = (msg) => { $("#toastMsg").textContent = msg; toast.show(); };
+
+    const money = (n) => new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 0 }).format(n || 0);
+
+    function uid(prefix="id") {
+      if (crypto?.randomUUID) return `${prefix}_${crypto.randomUUID().slice(0, 8)}`;
+      return `${prefix}_${Math.random().toString(16).slice(2, 10)}`;
+    }
+
+    // Local date => YYYY-MM-DD (evita desfase UTC)
+    function localISODate(d = new Date()) {
+      const off = d.getTimezoneOffset() * 60000;
+      return new Date(d.getTime() - off).toISOString().slice(0, 10);
+    }
+
+    const load = (key, fallback) => {
+      try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; }
+    };
+    const save = (key, v) => localStorage.setItem(key, JSON.stringify(v));
+    const del  = (key) => localStorage.removeItem(key);
+
+    function ensureSchema() {
+      const v = load(KEYS.schema, 0);
+      if (v !== SCHEMA_VERSION) save(KEYS.schema, SCHEMA_VERSION);
+    }
+
+    async function sha256(text) {
+      const enc = new TextEncoder().encode(text);
+      const buf = await crypto.subtle.digest("SHA-256", enc);
+      return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2,"0")).join("");
+    }
+
+    function randomSalt() {
+      const bytes = new Uint8Array(16);
+      crypto.getRandomValues(bytes);
+      return [...bytes].map(b => b.toString(16).padStart(2,"0")).join("");
+    }
+
+    async function hashPassword(password, salt) {
+      return sha256(`${salt}:${password}`);
+    }
+
+    function brandColor() {
+      return getComputedStyle(document.documentElement)
+        .getPropertyValue("--bs-primary")
+        .trim() || "#2563eb";
+    }
+
+    /* =========================
+       Confirm modal helper
+    ========================== */
+    const confirmModal = new bootstrap.Modal($("#confirmModal"));
+    let pendingConfirm = null;
+
+    function confirmAction({ title="Confirmar", body="¿Seguro?", confirmText="Eliminar", confirmClass="btn-danger", onConfirm }) {
+      $("#confirmTitle").innerHTML = `<i class="bi bi-exclamation-triangle me-2"></i>${title}`;
+      $("#confirmBody").innerHTML = body;
+      const btn = $("#confirmBtn");
+      btn.textContent = confirmText;
+      btn.className = `btn ${confirmClass}`;
+      pendingConfirm = onConfirm;
+      confirmModal.show();
+    }
+
+    $("#confirmBtn").addEventListener("click", () => {
+      try { pendingConfirm?.(); }
+      finally {
+        pendingConfirm = null;
+        confirmModal.hide();
+      }
+    });
+
+    /* =========================
+       Auth (Users + Session)
+    ========================== */
+    let currentUserId = null;
+
+    function getUsers() { return load(KEYS.users, []); }
+    function setUsers(users) { save(KEYS.users, users); }
+
+    function getSession() { return load(KEYS.session, null); }
+    function setSession(sess) { save(KEYS.session, sess); }
+    function clearSession() { del(KEYS.session); }
+
+    function getCurrentUser() {
+      if (!currentUserId) return null;
+      return getUsers().find(u => u.id === currentUserId) ?? null;
+    }
+
+    function showAuth() {
+      $("#authShell").classList.remove("d-none");
+      $("#appShell").classList.add("d-none");
+      currentUserId = null;
+      destroyCharts();
+    }
+
+    function showApp() {
+      $("#authShell").classList.add("d-none");
+      $("#appShell").classList.remove("d-none");
+    }
+
+    /* =========================
+       Per-user data access
+    ========================== */
+    function catsKey() { return KEYS.cats(currentUserId); }
+    function txsKey()  { return KEYS.txs(currentUserId); }
+
+    function getCategories() { return load(catsKey(), []); }
+    function setCategories(cats) { save(catsKey(), cats); }
+
+    function getTransactions() { return load(txsKey(), []); }
+    function setTransactions(txs) { save(txsKey(), txs); }
+
+    function ensureDefaultCategories() {
+      const cats = getCategories();
+      if (cats.length) return;
+      const defaults = ["Salario", "Mercado", "Transporte", "Servicios", "Entretenimiento"].map(name => ({
+        id: uid("c"),
+        name
+      }));
+      setCategories(defaults);
+    }
+
+    /* =========================
+       Filters
+    ========================== */
+    function getFilters() {
+      return {
+        from: $("#fFrom").value,
+        to: $("#fTo").value,
+        type: $("#fType").value,
+        cat: $("#fCategory").value
+      };
+    }
+    function applyFilters(txs) {
+      const f = getFilters();
+      return txs.filter(t => {
+        if (f.type && t.type !== f.type) return false;
+        if (f.cat && t.categoryId !== f.cat) return false;
+        if (f.from && t.date < f.from) return false;
+        if (f.to && t.date > f.to) return false;
+        return true;
+      });
+    }
+
+    /* =========================
+       Rendering helpers
+    ========================== */
+    function catName(id) {
+      const cats = getCategories();
+      return cats.find(c => c.id === id)?.name ?? "Sin categoría";
+    }
+
+    function typeBadge(type) {
+      return type === "income"
+        ? `<span class="badge text-bg-success chip">Ingreso</span>`
+        : `<span class="badge text-bg-danger chip">Gasto</span>`;
+    }
+
+    function renderUserLabel() {
+      const u = getCurrentUser();
+      $("#userLabel").textContent = u ? `Sesión: ${u.name} · ${u.email}` : "";
+    }
+
+    function renderCategoriesUI() {
+      const cats = getCategories();
+
+      const opts = [`<option value="">Sin categoría</option>`]
+        .concat(cats.map(c => `<option value="${c.id}">${c.name}</option>`))
+        .join("");
+      $("#txCategory").innerHTML = opts;
+
+      $("#fCategory").innerHTML =
+        `<option value="">Todas</option>` + cats.map(c => `<option value="${c.id}">${c.name}</option>`).join("");
+
+      const list = $("#catList");
+      list.innerHTML = "";
+      cats.forEach(c => {
+        const el = document.createElement("span");
+        el.className = "badge text-bg-primary chip d-inline-flex align-items-center gap-2";
+        el.innerHTML = `${c.name} <button class="btn btn-sm btn-light py-0 px-2">x</button>`;
+
+        el.querySelector("button").addEventListener("click", () => {
+          confirmAction({
+            title: "Eliminar categoría",
+            body: `¿Eliminar <b>${c.name}</b>?<br><span class="soft small">Los movimientos asociados quedarán como "Sin categoría".</span>`,
+            confirmText: "Eliminar",
+            confirmClass: "btn-danger",
+            onConfirm: () => {
+              const nextCats = getCategories().filter(x => x.id !== c.id);
+              setCategories(nextCats);
+
+              const nextTxs = getTransactions().map(t => (t.categoryId === c.id ? { ...t, categoryId: "" } : t));
+              setTransactions(nextTxs);
+
+              renderAll();
+              showToast("Categoría eliminada");
+            }
+          });
+        });
+
+        list.appendChild(el);
+      });
+    }
+
+    function renderKPIs(txsFiltered) {
+      const income = txsFiltered.filter(t => t.type === "income").reduce((a,t)=>a+t.amount,0);
+      const expense = txsFiltered.filter(t => t.type === "expense").reduce((a,t)=>a+t.amount,0);
+      $("#kpiIncome").textContent = money(income);
+      $("#kpiExpense").textContent = money(expense);
+      $("#kpiBalance").textContent = money(income - expense);
+    }
+
+    function openEditTx(t) {
+      $("#txId").value = t.id;
+      $("#txType").value = t.type;
+      $("#txAmount").value = t.amount;
+      $("#txCategory").value = t.categoryId;
+      $("#txDate").value = t.date;
+      $("#txNote").value = t.note || "";
+      new bootstrap.Modal($("#txModal")).show();
+    }
+
+    function confirmDeleteTx(t) {
+      confirmAction({
+        title: "Eliminar movimiento",
+        body: `¿Eliminar este movimiento?<br>
+              <span class="soft small">${t.date} · ${typeBadge(t.type)} · ${catName(t.categoryId)} · <b>${money(t.amount)}</b></span>`,
+        confirmText: "Eliminar",
+        confirmClass: "btn-danger",
+        onConfirm: () => {
+          const next = getTransactions().filter(x => x.id !== t.id);
+          setTransactions(next);
+          renderAll();
+          showToast("Movimiento eliminado");
+        }
+      });
+    }
+
+    function renderTransactionsDesktopTable(filtered) {
+      const tbody = $("#txTable");
+      tbody.innerHTML = "";
+
+      filtered.forEach(t => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${t.date}</td>
+          <td>${typeBadge(t.type)}</td>
+          <td>${catName(t.categoryId)}</td>
+          <td class="soft">${t.note || ""}</td>
+          <td class="text-end money">${money(t.amount)}</td>
+          <td class="text-end">
+            <button class="btn btn-sm btn-outline-primary me-1">Editar</button>
+            <button class="btn btn-sm btn-outline-danger">Eliminar</button>
+          </td>
+        `;
+
+        tr.querySelector(".btn-outline-primary").addEventListener("click", () => openEditTx(t));
+        tr.querySelector(".btn-outline-danger").addEventListener("click", () => confirmDeleteTx(t));
+        tbody.appendChild(tr);
+      });
+    }
+
+    function renderTransactionsMobileCards(filtered) {
+      const box = $("#txCards");
+      box.innerHTML = "";
+
+      filtered.forEach(t => {
+        const card = document.createElement("div");
+        card.className = "card tx-card border-0 shadow-sm";
+        card.innerHTML = `
+          <div class="card-body p-3">
+            <div class="d-flex justify-content-between align-items-start">
+              <div>
+                <div class="small soft">${t.date} · ${catName(t.categoryId)}</div>
+                <div class="d-flex align-items-center gap-2 mt-1">
+                  ${typeBadge(t.type)}
+                  <span class="fw-semibold">${t.note || (t.type === "income" ? "Ingreso" : "Gasto")}</span>
+                </div>
+              </div>
+              <div class="text-end">
+                <div class="money ${t.type === "income" ? "text-success" : "text-danger"} fw-bold">
+                  ${t.type === "income" ? "+" : "-"} ${money(t.amount)}
+                </div>
+              </div>
+            </div>
+
+            <div class="d-flex gap-2 mt-3">
+              <button class="btn btn-sm btn-outline-primary flex-fill"><i class="bi bi-pencil me-1"></i> Editar</button>
+              <button class="btn btn-sm btn-outline-danger flex-fill"><i class="bi bi-trash3 me-1"></i> Eliminar</button>
+            </div>
+          </div>
+        `;
+
+        const [btnEdit, btnDel] = card.querySelectorAll("button");
+        btnEdit.addEventListener("click", () => openEditTx(t));
+        btnDel.addEventListener("click", () => confirmDeleteTx(t));
+        box.appendChild(card);
+      });
+    }
+
+    function renderMovementsList() {
+      const txs = getTransactions();
+      const filtered = applyFilters(txs).sort((a,b)=> (a.date < b.date ? 1 : -1));
+
+      const has = filtered.length > 0;
+      $("#txEmpty").classList.toggle("d-none", has);
+
+      renderTransactionsDesktopTable(filtered);
+      renderTransactionsMobileCards(filtered);
+      return filtered;
+    }
+
+    function renderLastTx() {
+      const txs = getTransactions().slice().sort((a,b)=> (a.date < b.date ? 1 : -1)).slice(0,6);
+      const box = $("#lastTxList");
+      box.innerHTML = "";
+
+      if (!txs.length) {
+        box.innerHTML = `<div class="empty soft">Aún no tienes movimientos. Crea el primero con <b>Nuevo</b>.</div>`;
+        return;
+      }
+
+      txs.forEach(t => {
+        const row = document.createElement("div");
+        row.className = "d-flex justify-content-between align-items-center p-2 bg-white rounded-3 border";
+        row.innerHTML = `
+          <div>
+            <div class="small soft">${t.date} · ${catName(t.categoryId)}</div>
+            <div class="fw-semibold">${t.note || (t.type === "income" ? "Ingreso" : "Gasto")}</div>
+          </div>
+          <div class="text-end">
+            <div class="money ${t.type === "income" ? "text-success" : "text-danger"}">
+              ${t.type === "income" ? "+" : "-"} ${money(t.amount)}
+            </div>
+          </div>
+        `;
+        box.appendChild(row);
+      });
+    }
+
+    /* =========================
+       Charts (Chart.js)
+    ========================== */
+    let expenseChart = null;
+    let netChart = null;
+
+    function destroyCharts() {
+      if (expenseChart) { expenseChart.destroy(); expenseChart = null; }
+      if (netChart) { netChart.destroy(); netChart = null; }
+    }
+
+    function palette(n) {
+      const colors = [
+        "#4f46e5", "#22c55e", "#ef4444", "#f59e0b", "#7c3aed",
+        "#0ea5e9", "#ea580c", "#14b8a6", "#64748b", "#e11d48",
+        "#84cc16", "#a855f7"
+      ];
+      const out = [];
+      for (let i=0;i<n;i++) out.push(colors[i % colors.length]);
+      return out;
+    }
+
+    // Helpers para agrupación día/semana/mes
+    function parseYMD(s) {
+      const [y, m, d] = s.split("-").map(Number);
+      return new Date(y, m - 1, d);
+    }
+
+    function daysBetween(a, b) {
+      const ms = 24 * 60 * 60 * 1000;
+      return Math.round((b - a) / ms) + 1; // inclusive
+    }
+
+    // ISO week (lunes como inicio)
+    function isoWeekKey(dateObj) {
+      const d = new Date(dateObj);
+      d.setHours(0, 0, 0, 0);
+
+      // jueves de la semana determina el año ISO
+      d.setDate(d.getDate() + 3 - ((d.getDay() + 6) % 7));
+      const weekYear = d.getFullYear();
+
+      const week1 = new Date(weekYear, 0, 4);
+      week1.setDate(week1.getDate() + 3 - ((week1.getDay() + 6) % 7));
+      const weekNo = 1 + Math.round(((d - week1) / (7 * 24 * 60 * 60 * 1000)));
+
+      return { year: weekYear, week: weekNo };
+    }
+
+    function startOfISOWeek(dateObj) {
+      const d = new Date(dateObj);
+      const day = (d.getDay() + 6) % 7; // lunes=0
+      d.setDate(d.getDate() - day);
+      d.setHours(0, 0, 0, 0);
+      return d;
+    }
+
+    function monthKey(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, "0");
+      return `${y}-${m}`;
+    }
+
+    function renderCharts(txsFiltered) {
+      // ---- Doughnut: expenses by category
+      const expenses = txsFiltered.filter(t => t.type === "expense");
+      const expMap = new Map(); // label -> sum
+      for (const t of expenses) {
+        const label = catName(t.categoryId);
+        expMap.set(label, (expMap.get(label) || 0) + (t.amount || 0));
+      }
+      const expLabels = [...expMap.keys()];
+      const expData = expLabels.map(l => expMap.get(l));
+
+      const hasExpenses = expData.reduce((a,b)=>a+b,0) > 0;
+
+      $("#expenseChartEmpty").classList.toggle("d-none", hasExpenses);
+      $("#expenseChartBox").classList.toggle("d-none", !hasExpenses);
+
+      if (hasExpenses) {
+        if (expenseChart) expenseChart.destroy();
+        const ctx = document.getElementById("expenseChart");
+        expenseChart = new Chart(ctx, {
+          type: "doughnut",
+          data: {
+            labels: expLabels,
+            datasets: [{
+              label: "Gastos",
+              data: expData,
+              backgroundColor: palette(expLabels.length),
+              borderWidth: 0
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { position: "bottom" },
+              tooltip: {
+                callbacks: {
+                  label: (ctx) => `${ctx.label}: ${money(ctx.parsed)}`
+                }
+              }
+            },
+            cutout: "62%"
+          }
+        });
+      } else {
+        if (expenseChart) { expenseChart.destroy(); expenseChart = null; }
+      }
+
+      // ---- Bar: net (auto day/week/month)
+      let from = $("#fFrom").value;
+      let to = $("#fTo").value;
+
+      // Si no hay filtro, usa min/max del set filtrado
+      if (!from || !to) {
+        const dates = txsFiltered.map(t => t.date).sort();
+        if (dates.length) {
+          from = from || dates[0];
+          to = to || dates[dates.length - 1];
+        }
+      }
+
+      let granularity = "day";
+      if (from && to) {
+        const rangeDays = daysBetween(parseYMD(from), parseYMD(to));
+        if (rangeDays <= 31) granularity = "day";
+        else if (rangeDays <= 180) granularity = "week";
+        else granularity = "month";
+      }
+
+      // Actualiza título/subtítulo del gráfico
+      const titleMap = { day: "Balance por día", week: "Balance por semana", month: "Balance por mes" };
+      const subMap = { day: "Ingreso - gasto", week: "Ingreso - gasto (semanal)", month: "Ingreso - gasto (mensual)" };
+      const titleEl = document.querySelector("#netTitle");
+      const subEl = document.querySelector("#netSubtitle");
+      if (titleEl) titleEl.textContent = titleMap[granularity];
+      if (subEl) subEl.textContent = subMap[granularity];
+
+      const grouped = new Map(); // key -> { label, sort, value }
+
+      for (const t of txsFiltered) {
+        const d = parseYMD(t.date);
+        const delta = (t.type === "income" ? 1 : -1) * (t.amount || 0);
+
+        let key, label, sortDate;
+
+        if (granularity === "day") {
+          key = t.date;
+          label = t.date;
+          sortDate = d;
+        } else if (granularity === "week") {
+          const wk = isoWeekKey(d);
+          key = `${wk.year}-W${String(wk.week).padStart(2, "0")}`;
+          label = `Sem ${wk.week} · ${wk.year}`;
+          sortDate = startOfISOWeek(d);
+        } else {
+          key = monthKey(d);
+          label = key; // "YYYY-MM"
+          sortDate = new Date(d.getFullYear(), d.getMonth(), 1);
+        }
+
+        const prev = grouped.get(key) || { label, sort: sortDate.getTime(), value: 0 };
+        prev.value += delta;
+        grouped.set(key, prev);
+      }
+
+      const rows = [...grouped.entries()]
+        .map(([key, v]) => ({ key, ...v }))
+        .sort((a, b) => a.sort - b.sort);
+
+      const labels = rows.map(r => r.label);
+      const netData = rows.map(r => r.value);
+
+      const hasNet = labels.length > 0;
+
+      $("#netChartEmpty").classList.toggle("d-none", hasNet);
+      $("#netChartBox").classList.toggle("d-none", !hasNet);
+
+      if (hasNet) {
+        if (netChart) netChart.destroy();
+        const ctx2 = document.getElementById("netChart");
+        netChart = new Chart(ctx2, {
+          type: "bar",
+          data: {
+            labels,
+            datasets: [{
+              label: granularity === "day" ? "Balance diario" : (granularity === "week" ? "Balance semanal" : "Balance mensual"),
+              data: netData,
+              backgroundColor: brandColor()
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                callbacks: { label: (ctx) => `Balance: ${money(ctx.parsed.y)}` }
+              }
+            },
+            scales: {
+              x: { ticks: { maxRotation: 0, autoSkip: true } },
+              y: { ticks: { callback: (v) => money(v) } }
+            }
+          }
+        });
+      } else {
+        if (netChart) { netChart.destroy(); netChart = null; }
+      }
+    }
+
+    /* =========================
+       Main render
+    ========================== */
+    function renderAll() {
+      if (!currentUserId) return;
+      ensureDefaultCategories();
+      renderUserLabel();
+      renderCategoriesUI();
+
+      const txsFiltered = applyFilters(getTransactions());
+      renderKPIs(txsFiltered);
+      renderMovementsList();
+      renderLastTx();
+      renderCharts(txsFiltered);
+
+      if (!$("#txDate").value) $("#txDate").value = localISODate(new Date());
+    }
+
+    /* =========================
+       Events: Auth
+    ========================== */
+    $("#loginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      $("#loginMsg").textContent = "";
+
+      const email = $("#loginEmail").value.trim().toLowerCase();
+      const pass  = $("#loginPass").value;
+
+      const users = getUsers();
+      const user = users.find(u => u.email === email);
+      if (!user) {
+        $("#loginMsg").textContent = "El email no está registrado. Regístrate primero.";
+        return;
+      }
+
+      const computed = await hashPassword(pass, user.salt);
+      if (computed !== user.passHash) {
+        $("#loginMsg").innerHTML = `Contraseña incorrecta. <a href="#" class="text-primary" data-bs-toggle="modal" data-bs-target="#resetPasswordModal">¿Olvidaste tu contraseña?</a>`;
+        return;
+      }
+
+      setSession({ userId: user.id });
+      boot();
+    });
+
+    $("#registerForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      $("#regMsg").textContent = "";
+
+      const name  = $("#regName").value.trim();
+      const email = $("#regEmail").value.trim().toLowerCase();
+      const pass  = $("#regPass").value;
+
+      if (!name) return ($("#regMsg").textContent = "Nombre requerido");
+      if (!email) return ($("#regMsg").textContent = "Email requerido");
+      if (pass.length < 4) return ($("#regMsg").textContent = "Contraseña muy corta");
+
+      const users = getUsers();
+      if (users.some(u => u.email === email)) {
+        $("#regMsg").innerHTML = `Ese email ya está registrado. <a href="#" class="text-primary" data-bs-toggle="tab" data-bs-target="#loginTab">Inicia sesión aquí</a>`;
+        return;
+      }
+
+      const salt = randomSalt();
+      const passHash = await hashPassword(pass, salt);
+
+      const user = {
+        id: uid("u"),
+        name,
+        email,
+        salt,
+        passHash,
+        createdAt: new Date().toISOString()
+      };
+
+      users.push(user);
+      setUsers(users);
+      setSession({ userId: user.id });
+
+      currentUserId = user.id;
+      ensureDefaultCategories();
+
+      boot();
+    });
+
+    $("#btnLogout").addEventListener("click", () => {
+      clearSession();
+      showToast("Sesión cerrada");
+      showAuth();
+      $("#loginEmail").value = "";
+      $("#loginPass").value = "";
+      $("#regName").value = "";
+      $("#regEmail").value = "";
+      $("#regPass").value = "";
+      $("#loginMsg").textContent = "";
+      $("#regMsg").textContent = "";
+    });
+
+    /* =========================
+       Reset Password
+    ========================== */
+    $("#resetPasswordForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      $("#resetMsg").textContent = "";
+      $("#resetSuccess").textContent = "";
+
+      const email = $("#resetEmail").value.trim().toLowerCase();
+      const newPass = $("#resetNewPass").value;
+      const confirmPass = $("#resetConfirmPass").value;
+
+      if (newPass.length < 4) {
+        $("#resetMsg").textContent = "La contraseña debe tener al menos 4 caracteres.";
+        return;
+      }
+
+      if (newPass !== confirmPass) {
+        $("#resetMsg").textContent = "Las contraseñas no coinciden.";
+        return;
+      }
+
+      const users = getUsers();
+      const userIndex = users.findIndex(u => u.email === email);
+
+      if (userIndex === -1) {
+        $("#resetMsg").textContent = "El email no está registrado.";
+        return;
+      }
+
+      // Generar nuevo salt y hash
+      const newSalt = randomSalt();
+      const newPassHash = await hashPassword(newPass, newSalt);
+
+      // Actualizar usuario
+      users[userIndex].salt = newSalt;
+      users[userIndex].passHash = newPassHash;
+      setUsers(users);
+
+      $("#resetSuccess").textContent = "✓ Contraseña actualizada exitosamente. Ya puedes iniciar sesión.";
+      
+      // Limpiar formulario después de 2 segundos
+      setTimeout(() => {
+        $("#resetEmail").value = "";
+        $("#resetNewPass").value = "";
+        $("#resetConfirmPass").value = "";
+        $("#resetMsg").textContent = "";
+        $("#resetSuccess").textContent = "";
+        bootstrap.Modal.getInstance($("#resetPasswordModal")).hide();
+      }, 2000);
+    });
+
+    /* =========================
+       Events: Filters / Quick filters
+    ========================== */
+    $("#filterForm").addEventListener("submit", (e) => { e.preventDefault(); renderAll(); });
+
+    $("#btnClearFilters").addEventListener("click", () => {
+      $("#fFrom").value = "";
+      $("#fTo").value = "";
+      $("#fType").value = "";
+      $("#fCategory").value = "";
+      renderAll();
+    });
+
+    $("#btnThisMonth").addEventListener("click", () => {
+      const now = new Date();
+      const year = now.getFullYear();
+      const month = now.getMonth();
+      
+      // Primer día del mes
+      const firstDay = new Date(year, month, 1);
+      // Último día del mes
+      const lastDay = new Date(year, month + 1, 0);
+      
+      $("#fFrom").value = localISODate(firstDay);
+      $("#fTo").value = localISODate(lastDay);
+      renderAll();
+    });
+
+    $("#btnLast30").addEventListener("click", () => {
+      const today = new Date();
+      const thirtyDaysAgo = new Date(today);
+      thirtyDaysAgo.setDate(today.getDate() - 30);
+      
+      $("#fFrom").value = localISODate(thirtyDaysAgo);
+      $("#fTo").value = localISODate(today);
+      renderAll();
+    });
+
+    /* =========================
+       Events: Categories / Transactions
+    ========================== */
+    $("#catForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const name = $("#catName").value.trim();
+      if (!name) return;
+
+      const cats = getCategories();
+      if (cats.some(c => c.name.toLowerCase() === name.toLowerCase())) return showToast("Esa categoría ya existe");
+
+      cats.push({ id: uid("c"), name });
+      setCategories(cats);
+
+      $("#catName").value = "";
+      renderAll();
+      showToast("Categoría agregada");
+    });
+
+    $("#txForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      $("#txMsg").textContent = "";
+
+      const id = $("#txId").value || uid("t");
+      const type = $("#txType").value;
+      const amount = Number($("#txAmount").value);
+      const categoryId = $("#txCategory").value;
+      const date = $("#txDate").value;
+      const note = $("#txNote").value.trim();
+
+      if (!date) return ($("#txMsg").textContent = "La fecha es requerida");
+      if (!(amount > 0)) return ($("#txMsg").textContent = "El monto debe ser mayor a 0");
+
+      const txs = getTransactions();
+      const now = new Date().toISOString();
+      const payload = {
+        id, type, amount, categoryId, date, note,
+        createdAt: txs.find(t => t.id === id)?.createdAt ?? now,
+        updatedAt: now
+      };
+
+      const idx = txs.findIndex(t => t.id === id);
+      if (idx >= 0) txs[idx] = payload; else txs.push(payload);
+      setTransactions(txs);
+
+      resetTxForm();
+      renderAll();
+      showToast("Movimiento guardado");
+      bootstrap.Modal.getInstance($("#txModal")).hide();
+    });
+
+    function resetTxForm() {
+      $("#txId").value = "";
+      $("#txType").value = "income";
+      $("#txAmount").value = "";
+      $("#txCategory").value = "";
+      $("#txDate").value = localISODate(new Date());
+      $("#txNote").value = "";
+      $("#txMsg").textContent = "";
+    }
+    $("#btnTxReset").addEventListener("click", resetTxForm);
+
+    /* =========================
+       Settings: Reset user data
+    ========================== */
+    $("#btnResetUser").addEventListener("click", () => {
+      if (!currentUserId) return;
+
+      confirmAction({
+        title: "Borrar datos del usuario",
+        body: `Esto borrará <b>categorías</b> y <b>movimientos</b> del usuario actual.<br><span class="soft small">La cuenta seguirá existiendo.</span>`,
+        confirmText: "Borrar",
+        confirmClass: "btn-danger",
+        onConfirm: () => {
+          del(catsKey());
+          del(txsKey());
+          ensureDefaultCategories();
+          renderAll();
+          showToast("Datos del usuario borrados");
+        }
+      });
+    });
+
+    /* =========================
+       Boot
+    ========================== */
+    function boot() {
+      ensureSchema();
+
+      const sess = getSession();
+      const users = getUsers();
+      const user = sess?.userId ? users.find(u => u.id === sess.userId) : null;
+
+      if (!user) {
+        clearSession();
+        showAuth();
+        return;
+      }
+
+      currentUserId = user.id;
+      showApp();
+
+      ensureDefaultCategories();
+      $("#txDate").value = localISODate(new Date());
+
+      renderAll();
+    }
+
+    boot();
+  </script>
+</body>
+</html>
